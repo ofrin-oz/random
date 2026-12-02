@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="משחק צלליות לגן: מנחשים איזה חפץ של חנוכה מסתתר בצל">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-size:14px}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>צללים של חנוכה</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Varela+Round&display=swap">
+</head>
+<body>
+<style>
+/* Layout: a shadow-puppet theater at night. A warm lit screen holds the shadow; picture cards wait below; a menorah at the top lights one candle per answer. */
+:root{
+  --night:#15112E;
+  --night-2:#241D4D;
+  --glow:#FFD98F;
+  --glow-edge:#F2A93B;
+  --flame:#FF9F1C;
+  --gold:#F4C430;
+  --ink:#FFF7E8;
+  --muted:#BDB5E0;
+  --card:#FFF7E8;
+  --card-ink:#2A2150;
+  --good:#3DBE6B;
+  --bad:#E5484D;
+  --f-display:"Secular One","Arial Hebrew","Noto Sans Hebrew",Arial,sans-serif;
+  --f-body:"Varela Round","Arial Hebrew","Noto Sans Hebrew",Arial,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--night-2),var(--night) 70%);background-color:var(--night);color:var(--ink);font-family:var(--f-body);overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;box-sizing:border-box;max-width:1100px;margin:0 auto}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex:0 0 auto}
+.brand{font-family:var(--f-display);font-size:clamp(18px,3vw,26px);color:var(--glow);white-space:nowrap}
+#progress{height:clamp(44px,8vh,64px);width:auto;flex:0 1 auto;min-width:0}
+.tools{display:flex;gap:8px}
+.icon-btn{width:48px;height:48px;border-radius:14px;border:2px solid rgba(255,217,143,.35);background:rgba(255,255,255,.06);color:var(--glow);display:grid;place-items:center}
+.icon-btn svg{width:26px;height:26px}
+.icon-btn[aria-pressed="false"]{opacity:.5}
+
+/* progress menorah */
+.pf{opacity:0;transition:opacity .5s, transform .5s;transform-origin:center bottom;transform-box:fill-box;transform:scale(.3)}
+.pf.on{opacity:1;transform:scale(1)}
+
+/* screens */
+.screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center}
+#start,#end{justify-content:center;gap:clamp(14px,3vh,28px);text-align:center;overflow-y:auto}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(40px,9vw,84px);line-height:1;margin:0;color:var(--glow);text-shadow:0 0 30px rgba(255,159,28,.45);text-wrap:balance}
+.sub{font-size:clamp(17px,2.6vw,22px);color:var(--muted);margin:0;max-width:34ch;line-height:1.5}
+.hero-shadows{display:flex;gap:clamp(8px,2vw,20px);justify-content:center}
+.hero-shadows svg{width:clamp(56px,11vw,96px);height:auto;filter:brightness(0) drop-shadow(0 0 14px rgba(255,217,143,.7))}
+.opts{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
+.opt-label{font-size:15px;letter-spacing:.04em;color:var(--muted)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.seg button{border:2px solid rgba(255,217,143,.35);background:rgba(255,255,255,.05);color:var(--ink);border-radius:999px;padding:10px 20px;font-size:18px;min-height:48px}
+.seg button[aria-pressed="true"]{background:var(--glow);color:var(--card-ink);border-color:var(--glow)}
+.big-btn{font-family:var(--f-display);font-size:clamp(26px,4.5vw,38px);background:linear-gradient(180deg,#FFC24D,var(--flame));color:#3A1E00;border:0;border-radius:999px;padding:14px 48px;box-shadow:0 8px 0 #B9650A,0 0 40px rgba(255,159,28,.4);transition:transform .1s}
+.big-btn:active{transform:translateY(5px);box-shadow:0 3px 0 #B9650A}
+
+/* game */
+#game{gap:clamp(8px,1.6vh,16px);padding-top:6px}
+.prompt{display:flex;align-items:center;gap:12px;font-family:var(--f-display);font-size:clamp(26px,4.4vw,40px);color:var(--ink);min-height:52px}
+.prompt .icon-btn{width:52px;height:52px;border-radius:50%}
+.stage{position:relative;flex:1 1 auto;min-height:0;width:min(100%,560px);border-radius:28px;background:radial-gradient(closest-side,#FFF1C9 0%,var(--glow) 55%,var(--glow-edge) 100%);box-shadow:0 0 60px rgba(255,190,80,.45),inset 0 0 40px rgba(160,80,0,.35);display:flex;align-items:center;justify-content:center;border:6px solid #6B3F1D;outline:4px solid #3E230F}
+.stage::before,.stage::after{content:"";position:absolute;top:-6px;bottom:-6px;width:18%;background:linear-gradient(90deg,#8E1B2E,#B8263C 60%,#7A1526);z-index:2;pointer-events:none;transition:width .7s ease}
+.stage::before{right:-6px;border-radius:0 24px 24px 0;box-shadow:-4px 0 10px rgba(0,0,0,.3)}
+.stage::after{left:-6px;border-radius:24px 0 0 24px;box-shadow:4px 0 10px rgba(0,0,0,.3)}
+.stage.opened::before,.stage.opened::after{width:8%}
+#obj{width:min(78%,340px);height:88%;max-width:100%;transition:filter .9s ease, transform .9s ease}
+#obj.shadow{filter:brightness(0) opacity(.86);transform:scale(.97)}
+#obj.pop{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.97)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+.stage.tappable{cursor:pointer}
+.banner{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;background:var(--night);color:var(--glow);font-family:var(--f-display);font-size:clamp(28px,5vw,46px);padding:4px 26px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.fact{font-size:clamp(15px,2.2vw,19px);color:var(--muted);text-align:center;min-height:1.4em;margin:0;max-width:44ch;line-height:1.4}
+
+.choices{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,240px));gap:clamp(10px,2vw,18px);justify-content:center;width:100%;flex:0 0 auto}
+.choice-wrap{position:relative;min-width:0;display:flex}
+.choice{flex:1;min-width:0;background:var(--card);color:var(--card-ink);font-family:var(--f-display);font-size:clamp(24px,4vw,38px);line-height:1.15;border:5px solid transparent;border-radius:24px;padding:18px 12px 18px 52px;min-height:clamp(76px,13vh,110px);box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .15s, opacity .3s, border-color .2s;text-wrap:balance}
+.hear{position:absolute;left:8px;top:50%;translate:0 -50%;width:40px;height:40px;border-radius:50%;border:0;background:var(--night-2);color:var(--glow);display:grid;place-items:center;z-index:1}
+.hear svg{width:22px;height:22px}
+.choice:hover{transform:translateY(-3px)}
+.choice:active{transform:scale(.96)}
+.choice.wrong{animation:shake .45s;opacity:.35;border-color:var(--bad)}
+.choice.right{border-color:var(--good);box-shadow:0 0 0 6px rgba(61,190,107,.35),0 6px 0 rgba(0,0,0,.25);transform:scale(1.05)}
+.choice.faded{opacity:.25}
+@keyframes shake{0%,100%{translate:0}20%{translate:-10px}40%{translate:10px}60%{translate:-7px}80%{translate:6px}}
+
+.actions{display:flex;justify-content:center;gap:12px;flex:0 0 auto;min-height:64px;align-items:center}
+.next-btn{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06)}}
+
+/* end */
+.found{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:640px}
+.found div{width:72px;height:72px;background:var(--card);border-radius:18px;padding:6px;box-sizing:border-box}
+.found svg{width:100%;height:100%}
+#bigMenorah{width:min(90vw,420px);height:auto}
+.end-actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ghost-btn{font-family:var(--f-body);font-size:18px;background:transparent;border:2px solid rgba(255,217,143,.4);color:var(--glow);border-radius:999px;padding:12px 24px;min-height:52px}
+
+/* gallery */
+#gallery{overflow-y:auto;gap:12px;padding-block:8px 24px}
+.gal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:980px}
+h2{font-family:var(--f-display);font-weight:400;font-size:clamp(30px,5vw,46px);margin:0;color:var(--glow)}
+.gal-sub{max-width:none;align-self:stretch;text-align:start;max-width:980px;margin-inline:auto}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px;width:100%;max-width:980px}
+.gal-card{background:var(--card);color:var(--card-ink);border-radius:22px;padding:12px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0;border:0;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.gal-pics{display:flex;gap:6px;width:100%;justify-content:center}
+.gal-pics > svg, .sil-box{width:46%;max-width:110px;aspect-ratio:1}
+.gal-pics > svg{height:auto}
+.sil-box{background:radial-gradient(closest-side,#FFF1C9,var(--glow) 70%,var(--glow-edge));border-radius:14px;display:flex}
+.gal-pics .sil{width:100%;height:100%;filter:brightness(0) opacity(.86);transition:filter .6s;cursor:pointer}
+.gal-pics .sil.lit{filter:none}
+.gal-card b{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.1}
+.gal-card p{margin:0;font-size:16px;line-height:1.45;color:#4A4170}
+
+/* confetti */
+.spark{position:fixed;top:-20px;width:14px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+
+@media (max-width:560px){
+  .brand{display:none}
+  .choices[data-n="3"],.choices[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choices[data-n="3"] .choice-wrap:last-child{grid-column:1 / -1}
+}
+@media (max-height:560px){ .fact{display:none} .choice{min-height:60px;padding-block:10px} }
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .spark{display:none}
+}
+</style>
+
+<div id="app" dir="rtl" lang="he">
+  <header class="bar">
+    <div class="brand">צְלָלִים שֶׁל חֲנֻכָּה</div>
+    <svg id="progress" viewBox="0 0 240 86" aria-label="חנוכיית התקדמות"></svg>
+    <div class="tools">
+      <button class="icon-btn" id="btnMute" aria-pressed="true" aria-label="צלילים והקראה" title="צלילים והקראה">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path id="muteWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFull" aria-label="מסך מלא" title="מסך מלא">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnRestart" aria-label="להתחיל מחדש" title="להתחיל מחדש">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4.5h4.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- START -->
+  <section class="screen" id="start">
+    <div class="hero-shadows" id="heroShadows"></div>
+    <h1>צְלָלִים שֶׁל חֲנֻכָּה</h1>
+    <p class="sub">מִסְתַּתְּרִים פֹּה חֲפָצִים שֶׁל חֲנֻכָּה. רוֹאִים רַק אֶת הַצֵּל. נְנַחֵשׁ מָה זֶה?</p>
+    <div class="opts">
+      <div class="opt-label">אֵיךְ מְשַׂחֲקִים?</div>
+      <div class="seg" id="segMode">
+        <button data-v="pick" aria-pressed="true">בּוֹחֲרִים שֵׁם</button>
+        <button data-v="voice" aria-pressed="false">מְנַחֲשִׁים בְּקוֹל</button>
+      </div>
+      <div class="opt-label" id="lblCount">כַּמָּה שֵׁמוֹת לִבְחִירָה?</div>
+      <div class="seg" id="segCount">
+        <button data-v="2" aria-pressed="false">2</button>
+        <button data-v="3" aria-pressed="true">3</button>
+        <button data-v="4" aria-pressed="false">4</button>
+      </div>
+    </div>
+    <button class="big-btn" id="btnPlay">בּוֹאוּ נְשַׂחֵק!</button>
+    <button class="ghost-btn" id="btnGallery">כׇּל הַחֲפָצִים בַּמִּשְׂחָק</button>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="screen" id="gallery" hidden>
+    <div class="gal-head">
+      <h2>כׇּל הַחֲפָצִים</h2>
+      <button class="ghost-btn" id="btnGalBack">→ חֲזָרָה</button>
+    </div>
+    <p class="sub gal-sub">לוֹחֲצִים עַל תְּמוּנָה כְּדֵי לִשְׁמֹעַ אֶת הַשֵּׁם. לוֹחֲצִים עַל הַצֵּל כְּדֵי לִרְאוֹת אֶת הַצֶּבַע.</p>
+    <div class="gal-grid" id="galGrid"></div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="game" hidden>
+    <div class="prompt">
+      <span id="promptText">מָה מִסְתַּתֵּר בַּצֵּל?</span>
+      <button class="icon-btn" id="btnSay" aria-label="להקריא שוב" title="להקריא שוב">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+      </button>
+    </div>
+    <div class="stage" id="stage">
+      <svg id="obj" class="shadow" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <div class="banner" id="banner" hidden></div>
+    </div>
+    <p class="fact" id="fact"></p>
+    <div class="choices" id="choices"></div>
+    <div class="actions" id="actions">
+      <button class="big-btn" id="btnReveal" hidden>גַּלּוּ!</button>
+      <button class="big-btn next-btn" id="btnNext" hidden>הַבָּא ←</button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="end" hidden>
+    <svg id="bigMenorah" viewBox="0 0 240 86" aria-hidden="true"></svg>
+    <h1>כׇּל הַכָּבוֹד!</h1>
+    <p class="sub">הִדְלַקְתֶּם אֶת כׇּל הַחֲנֻכִּיָּה. אֵלֶּה הַחֲפָצִים שֶׁגִּלִּיתֶם:</p>
+    <div class="found" id="found"></div>
+    <div class="end-actions">
+      <button class="big-btn" id="btnAgain">עוֹד פַּעַם!</button>
+      <button class="ghost-btn" id="btnHome">לְמָסָךְ הַפְּתִיחָה</button>
+      <button class="ghost-btn" id="btnGallery2">כׇּל הַחֲפָצִים</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+/* ---------- drawing helpers ---------- */
+const F = (cx, cy, s = 1) =>
+  `<path d="M${cx} ${cy-16*s} C${cx+10*s} ${cy-4*s} ${cx+8*s} ${cy+8*s} ${cx} ${cy+8*s} C${cx-8*s} ${cy+8*s} ${cx-10*s} ${cy-4*s} ${cx} ${cy-16*s}Z" fill="#FF8C1A"/>` +
+  `<path d="M${cx} ${cy-8*s} C${cx+5*s} ${cy} ${cx+4*s} ${cy+6*s} ${cx} ${cy+6*s} C${cx-4*s} ${cy+6*s} ${cx-5*s} ${cy} ${cx} ${cy-8*s}Z" fill="#FFE066"/>`;
+
+const menorahSVG = () => {
+  const cols = ['#E63946','#F4A261','#2A9D8F','#3A86FF','#FFFFFF','#8338EC','#FF006E','#06D6A0','#FFBE0B'];
+  let s = `<path d="M58 188 H142 L128 166 H72Z" fill="#B07A1E"/><rect x="94" y="110" width="12" height="60" fill="#E0B040"/>` +
+          `<path d="M22 108 Q100 150 178 108" stroke="#E0B040" stroke-width="7" fill="none"/>` +
+          `<path d="M50 108 Q100 136 150 108" stroke="#E0B040" stroke-width="6" fill="none"/>` +
+          `<rect x="16" y="104" width="168" height="10" rx="5" fill="#E0B040"/>`;
+  for (let i = 0; i < 9; i++) {
+    const x = 22 + i * 19.5, top = i === 4 ? 58 : 78;
+    s += `<rect x="${x-4}" y="${top}" width="8" height="${104-top}" rx="2" fill="${cols[i]}"/>` + F(x, top - 6, .7);
+  }
+  return s;
+};
+
+const ITEMS = [
+  { id:'menorah', name:'חֲנֻכִּיָּה', say:'חנוכייה', fact:'מַדְלִיקִים בָּהּ נֵרוֹת בְּכׇל עֶרֶב שֶׁל חֲנֻכָּה', svg: menorahSVG() },
+  { id:'dreidel', name:'סְבִיבוֹן', say:'סביבון', fact:'עַל הַסְּבִיבוֹן כָּתוּב: נֵס גָּדוֹל הָיָה פֹּה', svg:
+    `<rect x="91" y="16" width="18" height="46" rx="7" fill="#5B3FA8"/>
+     <path d="M48 60 H152 V128 L100 188 L48 128 Z" fill="#3A86FF"/>
+     <path d="M48 60 H152 V76 H48Z" fill="#2B6CD4"/>
+     <path d="M48 128 L100 188 L100 128Z" fill="#2B6CD4" opacity=".5"/>
+     <text x="100" y="124" font-size="58" text-anchor="middle" fill="#FFD23F" font-weight="bold" font-family="Arial">נ</text>` },
+  { id:'sufgania', name:'סֻפְגָּנִיָּה', say:'סופגנייה', fact:'אוֹכְלִים סֻפְגָּנִיּוֹת כִּי הֵן מְטֻגָּנוֹת בְּשֶׁמֶן', svg:
+    `<ellipse cx="100" cy="128" rx="80" ry="52" fill="#C9772B"/>
+     <ellipse cx="100" cy="150" rx="62" ry="20" fill="#B5651D" opacity=".5"/>
+     <path d="M24 118 Q100 52 176 118 Q140 104 100 108 Q60 104 24 118Z" fill="#FFF5E6"/>
+     <path d="M80 82 Q100 50 120 82 Q100 96 80 82Z" fill="#D7263D"/>
+     <circle cx="60" cy="104" r="3" fill="#fff"/><circle cx="140" cy="100" r="3" fill="#fff"/><circle cx="118" cy="110" r="2.5" fill="#fff"/>` },
+  { id:'levivot', name:'לְבִיבוֹת', say:'לביבות', fact:'גַּם לְבִיבוֹת מְטַגְּנִים בְּשֶׁמֶן', svg:
+    `<ellipse cx="100" cy="166" rx="90" ry="20" fill="#E8EEF5"/><ellipse cx="100" cy="162" rx="70" ry="12" fill="#D3DCE6"/>
+     <ellipse cx="100" cy="148" rx="64" ry="16" fill="#A8661F"/>
+     <ellipse cx="94" cy="132" rx="62" ry="16" fill="#C98232"/>
+     <ellipse cx="106" cy="116" rx="60" ry="16" fill="#E3A048"/>
+     <circle cx="80" cy="114" r="3" fill="#A8661F"/><circle cx="132" cy="118" r="3" fill="#A8661F"/><circle cx="66" cy="134" r="3" fill="#8C5418"/><circle cx="120" cy="136" r="3" fill="#8C5418"/>
+     <path d="M86 110 Q104 76 122 110Z" fill="#FFFFFF"/>` },
+  { id:'candle', name:'נֵר', say:'נר', fact:'בְּכׇל עֶרֶב מוֹסִיפִים עוֹד נֵר', svg:
+    `<ellipse cx="100" cy="178" rx="48" ry="10" fill="#8D99AE"/>
+     <rect x="82" y="70" width="36" height="108" rx="6" fill="#4CC9F0"/>
+     <path d="M82 76 Q82 96 88 96 Q94 96 94 76Z" fill="#7FDBF7"/>
+     <rect x="98" y="58" width="4" height="14" fill="#333"/>` + F(100, 44, 1.6) },
+  { id:'pach', name:'פַּךְ שֶׁמֶן', say:'פך שמן', fact:'פַּךְ הַשֶּׁמֶן הַקָּטָן דָּלַק שְׁמוֹנָה יָמִים', svg:
+    `<path d="M120 72 Q170 70 152 116" stroke="#A86A2C" stroke-width="11" fill="none" stroke-linecap="round"/>
+     <path d="M80 40 H120 V52 Q118 58 114 62 V78 Q160 96 156 140 Q150 184 100 186 Q50 184 44 140 Q40 96 86 78 V62 Q82 58 80 52Z" fill="#C8873F"/>
+     <rect x="84" y="26" width="32" height="16" rx="4" fill="#7A4E1F"/>
+     <path d="M48 128 Q100 144 152 128" stroke="#8C5A23" stroke-width="6" fill="none"/>
+     <path d="M100 98 C109 112 111 120 100 124 C89 120 91 112 100 98Z" fill="#FFD23F"/>` },
+  { id:'coins', name:'דְּמֵי חֲנֻכָּה', say:'דמי חנוכה', fact:'בַּחֲנֻכָּה נוֹתְנִים לַיְּלָדִים דְּמֵי חֲנֻכָּה', svg:
+    `<circle cx="124" cy="80" r="54" fill="#C98F1E"/><circle cx="124" cy="80" r="42" fill="none" stroke="#B07A12" stroke-width="5"/>
+     <circle cx="86" cy="120" r="66" fill="#F4C430"/>
+     <circle cx="86" cy="120" r="52" fill="none" stroke="#D9A21E" stroke-width="6"/>
+     <text x="86" y="142" font-size="62" text-anchor="middle" fill="#B5841A" font-weight="bold" font-family="Arial">₪</text>` },
+  { id:'torch', name:'לַפִּיד', say:'לפיד', fact:'בַּחֲנֻכָּה רָצִים עִם לַפִּיד מִמּוֹדִיעִין, הָעִיר שֶׁל הַמַּכַּבִּים', svg:
+    `<path d="M92 192 L84 100 H116 L108 192Z" fill="#8B5A2B"/>
+     <rect x="76" y="84" width="48" height="24" rx="6" fill="#6B4423"/>
+     <path d="M78 92 H122 M78 100 H122" stroke="#4A2E14" stroke-width="3"/>` + F(100, 58, 2.8) },
+  { id:'campfire', name:'מְדוּרָה', say:'מדורה', fact:'בַּחֲנֻכָּה חוֹגְגִים אֶת הָאוֹר וְהָאֵשׁ', svg:
+    F(70, 120, 2) + F(130, 120, 2) + F(100, 104, 3.4) +
+    `<rect x="26" y="148" width="148" height="22" rx="11" fill="#8B5A2B" transform="rotate(-14 100 159)"/>
+     <rect x="26" y="148" width="148" height="22" rx="11" fill="#A0693A" transform="rotate(14 100 159)"/>
+     <circle cx="34" cy="182" r="12" fill="#8D99AE"/><circle cx="64" cy="188" r="10" fill="#6C7A89"/><circle cx="136" cy="188" r="10" fill="#6C7A89"/><circle cx="166" cy="182" r="12" fill="#8D99AE"/>` },
+  { id:'kad', name:'כַּד', say:'כד', fact:'בְּכַדִּים כָּאֵלֶּה שָׁמְרוּ פַּעַם שֶׁמֶן זַיִת', svg:
+    `<path d="M90 50 Q56 44 62 84" stroke="#93402D" stroke-width="10" fill="none" stroke-linecap="round"/>
+     <path d="M110 50 Q144 44 138 84" stroke="#93402D" stroke-width="10" fill="none" stroke-linecap="round"/>
+     <path d="M84 20 H116 V30 Q112 34 112 44 Q150 64 148 110 Q146 150 112 176 L106 192 H94 L88 176 Q54 150 52 110 Q50 64 88 44 Q88 34 84 30Z" fill="#B5523B"/>
+     <path d="M58 96 Q100 108 142 96" stroke="#E9C46A" stroke-width="5" fill="none"/>
+     <path d="M56 116 Q100 128 144 116" stroke="#E9C46A" stroke-width="5" fill="none"/>` },
+  { id:'olives', name:'זֵיתִים', say:'זיתים', fact:'מִזֵּיתִים עוֹשִׂים שֶׁמֶן זַיִת', svg:
+    `<path d="M24 62 Q100 74 178 50" stroke="#6B4F2A" stroke-width="7" fill="none" stroke-linecap="round"/>
+     <ellipse cx="46" cy="44" rx="24" ry="9" fill="#6A994E" transform="rotate(-25 46 44)"/>
+     <ellipse cx="150" cy="34" rx="26" ry="9" fill="#6A994E" transform="rotate(-30 150 34)"/>
+     <ellipse cx="114" cy="48" rx="24" ry="8" fill="#86B463" transform="rotate(-15 114 48)"/>
+     <ellipse cx="164" cy="80" rx="24" ry="8" fill="#86B463" transform="rotate(30 164 80)"/>
+     <path d="M80 68 V90 M128 66 V96" stroke="#6B4F2A" stroke-width="4"/>
+     <ellipse cx="80" cy="124" rx="28" ry="36" fill="#3D5A1E"/>
+     <ellipse cx="128" cy="132" rx="28" ry="36" fill="#55803A"/>
+     <ellipse cx="70" cy="110" rx="6" ry="10" fill="#fff" opacity=".35"/><ellipse cx="118" cy="118" rx="6" ry="10" fill="#fff" opacity=".35"/>` },
+  { id:'shield', name:'מָגֵן', say:'מגן', fact:'הַמַּכַּבִּים הָיוּ לוֹחֲמִים אַמִּיצִים', svg:
+    `<path d="M100 18 L172 44 Q174 132 100 186 Q26 132 28 44Z" fill="#C0392B"/>
+     <path d="M100 36 L156 56 Q156 124 100 166 Q44 124 44 56Z" fill="#F1C40F"/>
+     <path d="M100 62 V146 M66 94 H134" stroke="#C0392B" stroke-width="14" stroke-linecap="round"/>` },
+  { id:'elephant', name:'פִּיל', say:'פיל', fact:'לַצָּבָא הַיְּוָנִי הָיוּ פִּילִים, וְאֶלְעָזָר הַמַּכַּבִּי נִלְחַם בְּפִיל', svg:
+    `<path d="M174 98 Q192 112 186 132" stroke="#7E8A97" stroke-width="5" fill="none" stroke-linecap="round"/>
+     <rect x="70" y="136" width="22" height="48" rx="7" fill="#9AA5B1"/><rect x="100" y="136" width="22" height="48" rx="7" fill="#8A95A1"/>
+     <rect x="134" y="136" width="22" height="48" rx="7" fill="#9AA5B1"/><rect x="156" y="132" width="18" height="50" rx="7" fill="#8A95A1"/>
+     <ellipse cx="118" cy="108" rx="62" ry="46" fill="#9AA5B1"/>
+     <circle cx="58" cy="90" r="34" fill="#9AA5B1"/>
+     <path d="M30 94 Q20 132 30 162 Q36 174 46 166 Q38 134 52 108Z" fill="#9AA5B1"/>
+     <ellipse cx="80" cy="94" rx="22" ry="30" fill="#7E8A97"/>
+     <circle cx="48" cy="80" r="4.5" fill="#222"/>
+     <path d="M40 112 Q30 126 46 130" stroke="#FFF8E7" stroke-width="6" fill="none" stroke-linecap="round"/>` },
+  { id:'gift', name:'מַתָּנָה', say:'מתנה', fact:'בַּחֲנֻכָּה נוֹתְנִים מַתָּנוֹת', svg:
+    `<rect x="36" y="92" width="128" height="94" rx="6" fill="#E63946"/>
+     <rect x="28" y="70" width="144" height="30" rx="6" fill="#F25C66"/>
+     <rect x="91" y="70" width="18" height="116" fill="#FFD23F"/>
+     <path d="M100 70 C66 26 44 62 100 70 C156 62 134 26 100 70Z" fill="#FFD23F"/>
+     <circle cx="100" cy="68" r="8" fill="#F4B400"/>` },
+  { id:'match', name:'גַּפְרוּר', say:'גפרור', fact:'בְּגַפְרוּר מַדְלִיקִים אֶת הַשַּׁמָּשׁ', svg:
+    `<g transform="rotate(18 100 120)"><rect x="93" y="72" width="14" height="120" rx="4" fill="#E9C46A"/>
+     <ellipse cx="100" cy="70" rx="12" ry="16" fill="#D62828"/>` + F(100, 40, 1.8) + `</g>` },
+  { id:'temple', name:'בֵּית הַמִּקְדָּשׁ', say:'בית המקדש', fact:'הַמַּכַּבִּים טִהֲרוּ אֶת בֵּית הַמִּקְדָּשׁ וְהִדְלִיקוּ בּוֹ אֶת הַמְּנוֹרָה', svg:
+    `<rect x="16" y="178" width="168" height="12" fill="#BFAE90"/><rect x="28" y="166" width="144" height="12" fill="#D3C3A6"/>
+     <rect x="40" y="72" width="120" height="94" fill="#EFE3C8"/>
+     <rect x="64" y="34" width="72" height="40" fill="#F6ECD6"/>
+     <rect x="36" y="66" width="128" height="8" fill="#E0B040"/><rect x="60" y="28" width="80" height="8" fill="#E0B040"/>
+     <path d="M64 28 l4 -10 l4 10Z M80 28 l4 -10 l4 10Z M96 28 l4 -10 l4 10Z M112 28 l4 -10 l4 10Z M128 28 l4 -10 l4 10Z" fill="#E0B040"/>
+     <path d="M40 66 l4 -9 l4 9Z M152 66 l4 -9 l4 9Z" fill="#E0B040"/>
+     <rect x="48" y="76" width="12" height="90" fill="#DCCFB2"/><rect x="66" y="76" width="10" height="90" fill="#DCCFB2"/>
+     <rect x="124" y="76" width="10" height="90" fill="#DCCFB2"/><rect x="140" y="76" width="12" height="90" fill="#DCCFB2"/>
+     <path d="M84 166 V112 Q100 92 116 112 V166Z" fill="#C9962A"/>
+     <path d="M100 100 V166" stroke="#A87A1E" stroke-width="3"/>
+     <rect x="86" y="44" width="28" height="20" rx="10" fill="#8B5A2B"/>` },
+  { id:'maccabee', name:'מַכַּבִּי', say:'מכבי', fact:'יְהוּדָה הַמַּכַּבִּי וְהַמַּכַּבִּים נִצְּחוּ אֶת הַיְּוָנִים', svg:
+    `<rect x="150" y="22" width="6" height="168" rx="3" fill="#8B5A2B"/><path d="M153 4 L163 26 H143Z" fill="#B0BEC5"/>
+     <rect x="82" y="140" width="14" height="44" rx="5" fill="#C68B59"/><rect x="104" y="140" width="14" height="44" rx="5" fill="#C68B59"/>
+     <rect x="78" y="182" width="22" height="8" rx="4" fill="#6B4423"/><rect x="100" y="182" width="22" height="8" rx="4" fill="#6B4423"/>
+     <path d="M72 82 H128 L138 150 H62Z" fill="#3A86FF"/>
+     <rect x="66" y="112" width="68" height="8" fill="#8B5A2B"/>
+     <rect x="122" y="88" width="34" height="12" rx="6" fill="#C68B59"/>
+     <circle cx="100" cy="60" r="21" fill="#E0AC69"/>
+     <path d="M86 66 Q100 92 114 66Z" fill="#5C3A1E"/>
+     <path d="M77 58 Q77 30 100 30 Q123 30 123 58Z" fill="#B0BEC5"/>
+     <path d="M90 32 Q98 4 114 30Z" fill="#E63946"/>
+     <circle cx="93" cy="62" r="2.5" fill="#222"/><circle cx="107" cy="62" r="2.5" fill="#222"/>
+     <circle cx="64" cy="112" r="28" fill="#F1C40F" stroke="#C0392B" stroke-width="6"/>
+     <circle cx="64" cy="112" r="6" fill="#C0392B"/>` },
+];
+const SIMILAR = [['pach','kad'],['candle','match'],['sufgania','levivot'],['torch','campfire'],['maccabee','shield']];
+const isSimilar = (a,b) => SIMILAR.some(p => p.includes(a) && p.includes(b));
+
+const ROUNDS = 8;
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* ---------- progress menorah ---------- */
+const LIGHT_ORDER = [8,7,6,5,3,2,1,0]; // right to left; slot 4 is the shamash
+function drawProgress(svg){
+  let s = `<path d="M100 84 H140 L132 72 H108Z" fill="#B07A1E"/><rect x="116" y="56" width="8" height="18" fill="#E0B040"/><rect x="10" y="52" width="220" height="7" rx="3.5" fill="#E0B040"/>`;
+  for (let i=0;i<9;i++){
+    const x = 20 + i*25, top = i===4 ? 18 : 30;
+    s += `<rect x="${x-4}" y="${top}" width="8" height="${52-top}" rx="2" fill="#F5EBD8"/>`;
+    s += `<g class="pf${i===4?' on':''}" data-slot="${i}">${F(x, top-6, .6)}</g>`;
+  }
+  svg.innerHTML = s;
+}
+function lightSlots(svg, count){
+  svg.querySelectorAll('.pf').forEach(g => {
+    const slot = +g.dataset.slot;
+    g.classList.toggle('on', slot === 4 || LIGHT_ORDER.indexOf(slot) > -1 && LIGHT_ORDER.indexOf(slot) < count);
+  });
+}
+
+/* ---------- sound ---------- */
+let soundOn = true, actx = null, heVoice = null;
+function ctx(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx && actx.state==='suspended') actx.resume(); return actx; }
+function tone(freq, start, dur, type='sine', vol=.18, slideTo){
+  const c = ctx(); if(!c || !soundOn) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.02); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.05);
+}
+const chime = () => [523,659,784,1047].forEach((f,i)=>tone(f, i*.11, .5, 'triangle', .16));
+const boing = () => tone(260, 0, .35, 'triangle', .2, 110);
+const fanfare = () => [523,659,784,659,784,1047].forEach((f,i)=>tone(f, i*.15, .45, 'triangle', .16));
+
+function pickVoice(){
+  try{ const vs = speechSynthesis.getVoices(); heVoice = vs.find(v => /^he|^iw/i.test(v.lang)) || null; }catch(e){}
+}
+try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
+function speak(text){
+  if(!soundOn) return;
+  try{
+    if(!heVoice) pickVoice();
+    if(!heVoice) return; // never read Hebrew with a foreign voice
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = heVoice; u.lang = heVoice.lang; u.rate = .85; u.pitch = 1.15;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- confetti ---------- */
+function confetti(){
+  const cols = ['#FFD23F','#3A86FF','#FF006E','#06D6A0','#FF9F1C','#FFFFFF'];
+  for (let i=0;i<28;i++){
+    const d = document.createElement('div'); d.className = 'spark';
+    d.style.left = Math.random()*100 + 'vw';
+    d.style.background = cols[i % cols.length];
+    d.style.borderRadius = i%3 ? '50%' : '3px';
+    d.style.animationDuration = (1.4 + Math.random()*1.2) + 's';
+    d.style.animationDelay = (Math.random()*.3) + 's';
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 3000);
+  }
+}
+
+/* ---------- game ---------- */
+const state = { mode:'pick', n:3, deck:[], idx:0, solved:0, locked:false, cur:null };
+
+function show(id){ ['start','game','end','gallery'].forEach(s => $(s).hidden = s !== id); }
+
+function buildGallery(){
+  $('galGrid').innerHTML = ITEMS.map(it => `
+    <div class="gal-card" data-id="${it.id}">
+      <div class="gal-pics">
+        <div class="sil-box"><svg class="sil" viewBox="0 0 200 200" role="button" tabindex="0" aria-label="צל של ${it.say}">${it.svg}</svg></div>
+        <svg class="pic" viewBox="0 0 200 200" role="button" tabindex="0" aria-label="${it.say}">${it.svg}</svg>
+      </div>
+      <b>${it.name}</b>
+      <p>${it.fact}</p>
+    </div>`).join('');
+}
+function galleryTap(e){
+  const card = e.target.closest('.gal-card'); if (!card) return;
+  const it = ITEMS.find(i => i.id === card.dataset.id);
+  const sil = e.target.closest('.sil');
+  if (sil) sil.classList.toggle('lit');
+  ctx(); speak(it.say);
+}
+
+function newGame(){
+  state.deck = shuffle(ITEMS).slice(0, ROUNDS);
+  state.idx = 0; state.solved = 0;
+  lightSlots($('progress'), 0);
+  show('game');
+  round();
+}
+
+function round(){
+  if (state.idx >= ROUNDS) return finish();
+  const it = state.cur = state.deck[state.idx];
+  state.locked = false;
+  const obj = $('obj');
+  obj.style.transition = 'none';           // go dark instantly, no fade from the last answer
+  obj.classList.remove('pop'); obj.classList.add('shadow');
+  obj.innerHTML = it.svg;
+  void obj.getBoundingClientRect();         // commit the dark state before re-enabling the fade
+  obj.style.transition = '';
+  $('stage').classList.remove('opened');
+  $('banner').hidden = true; $('fact').textContent = '';
+  $('btnNext').hidden = true;
+  $('promptText').textContent = 'מָה מִסְתַּתֵּר בַּצֵּל?';
+  const box = $('choices'); box.innerHTML = '';
+  if (state.mode === 'pick'){
+    $('btnReveal').hidden = true; $('stage').classList.remove('tappable');
+    const pool = shuffle(ITEMS.filter(x => x.id !== it.id && !isSimilar(x.id, it.id)));
+    const opts = shuffle([it, ...pool.slice(0, state.n - 1)]);
+    box.style.setProperty('--n', opts.length); box.dataset.n = opts.length; box.hidden = false;
+    opts.forEach(o => {
+      const w = document.createElement('div'); w.className = 'choice-wrap';
+      const b = document.createElement('button'); b.className = 'choice'; b.textContent = o.name;
+      b.onclick = () => choose(b, o);
+      const h = document.createElement('button'); h.className = 'hear'; h.setAttribute('aria-label', 'להקשיב: ' + o.say); h.title = 'להקשיב';
+      h.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>`;
+      h.onclick = () => { ctx(); speak(o.say); };
+      w.append(b, h);
+      box.appendChild(w);
+    });
+  } else {
+    box.hidden = true;
+    $('btnReveal').hidden = false; $('stage').classList.add('tappable');
+  }
+  setTimeout(() => speak('מה מסתתר בצל?'), 250);
+}
+
+function choose(btn, o){
+  if (state.locked || btn.disabled) return;
+  if (o.id === state.cur.id){
+    btn.classList.add('right');
+    document.querySelectorAll('.choice').forEach(c => { if (c !== btn) c.classList.add('faded'); });
+    reveal();
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true;
+    boing(); speak('לא, נסו שוב');
+  }
+}
+
+function reveal(){
+  if (state.locked) return;
+  state.locked = true;
+  const it = state.cur, obj = $('obj');
+  obj.classList.remove('shadow'); obj.classList.add('pop');
+  $('stage').classList.add('opened'); $('stage').classList.remove('tappable');
+  $('btnReveal').hidden = true;
+  $('banner').textContent = it.name; $('banner').hidden = false;
+  $('fact').textContent = it.fact;
+  $('promptText').textContent = state.mode === 'pick' ? 'נָכוֹן!' : 'זֶה...';
+  state.solved++; lightSlots($('progress'), state.solved);
+  chime(); confetti();
+  speak(state.mode === 'pick' ? 'נכון! זה ' + it.say : it.say);
+  state.idx++;
+  setTimeout(() => { $('btnNext').hidden = false; $('btnNext').textContent = state.idx >= ROUNDS ? 'סִיַּמְנוּ! ←' : 'הַבָּא ←'; $('btnNext').focus({preventScroll:true}); }, 700);
+}
+
+function finish(){
+  show('end');
+  lightSlots($('bigMenorah'), ROUNDS);
+  $('found').innerHTML = state.deck.map(it => `<div title="${it.say}"><svg viewBox="0 0 200 200">${it.svg}</svg></div>`).join('');
+  fanfare(); confetti(); setTimeout(confetti, 700);
+  speak('כל הכבוד! הדלקתם את כל החנוכייה!');
+}
+
+function goHome(){ try{ speechSynthesis.cancel(); }catch(e){} lightSlots($('progress'), 0); show('start'); }
+
+/* ---------- wiring ---------- */
+function segment(id, key, cast){
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    state[key] = cast(b.dataset.v);
+    const pick = state.mode === 'pick';
+    $('segCount').hidden = !pick; $('lblCount').hidden = !pick;
+    ctx();
+  });
+}
+segment('segMode', 'mode', String);
+segment('segCount', 'n', Number);
+
+$('btnPlay').onclick = () => { ctx(); newGame(); };
+$('btnNext').onclick = round;
+$('btnReveal').onclick = reveal;
+$('stage').onclick = () => { if (state.mode === 'voice' && !state.locked) reveal(); };
+$('btnSay').onclick = () => { ctx(); speak(state.locked ? state.cur.say : 'מה מסתתר בצל?'); };
+$('btnAgain').onclick = newGame;
+$('btnHome').onclick = goHome;
+$('btnGallery').onclick = () => { ctx(); show('gallery'); $('gallery').scrollTop = 0; };
+$('btnGallery2').onclick = () => $('btnGallery').onclick();
+$('btnGalBack').onclick = goHome;
+$('galGrid').addEventListener('click', galleryTap);
+$('galGrid').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); galleryTap(e); } });
+buildGallery();
+$('btnRestart').onclick = goHome;
+$('btnMute').onclick = () => {
+  soundOn = !soundOn; $('btnMute').setAttribute('aria-pressed', soundOn);
+  $('muteWaves').setAttribute('d', soundOn ? 'M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' : 'M16 9l6 6M22 9l-6 6');
+  if (!soundOn) { try{ speechSynthesis.cancel(); }catch(e){} }
+};
+$('btnFull').onclick = () => {
+  try{
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(()=>{});
+  }catch(e){}
+};
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && !$('game').hidden && !$('btnNext').hidden && document.activeElement !== $('btnNext')) { e.preventDefault(); round(); }
+});
+
+drawProgress($('progress'));
+drawProgress($('bigMenorah'));
+$('heroShadows').innerHTML = ['menorah','dreidel','elephant','torch','sufgania']
+  .map(id => `<svg viewBox="0 0 200 200" aria-hidden="true">${ITEMS.find(i=>i.id===id).svg}</svg>`).join('');
+})();
+</script>
+</body>
+</html>
