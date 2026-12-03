@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Snowflake cost calculator and next-upgrade advisor for the Idle Obelisk Miner Christmas event.">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-size:14px}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>Snowfall Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a frosted control column (your levels) beside a results column led by one "next buy" ticket, then the plan and the full cost table. */
+:root {
+  --bg: #eef3f8;
+  --surface: #ffffff;
+  --sunk: #e2eaf3;
+  --ink: #142233;
+  --muted: #5a6b80;
+  --line: #ccd8e5;
+  --frost: #2f6fd6;
+  --frost-soft: #dbe7fb;
+  --gold: #b07a00;
+  --gold-soft: #fbefd0;
+  --good: #1d7a4c;
+  --warn: #a35a00;
+  --bad: #b3333a;
+  --display: "Bricolage Grotesque", "Space Grotesk", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Inter", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1420; --surface: #142031; --sunk: #0f1a28; --ink: #e4edf7; --muted: #92a3b8;
+    --line: #263850; --frost: #7fb0ff; --frost-soft: #1b2f4d; --gold: #f0c04a; --gold-soft: #3a2f12;
+    --good: #5fd39a; --warn: #f2a54a; --bad: #ff7f86; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1420; --surface: #142031; --sunk: #0f1a28; --ink: #e4edf7; --muted: #92a3b8;
+  --line: #263850; --frost: #7fb0ff; --frost-soft: #1b2f4d; --gold: #f0c04a; --gold-soft: #3a2f12;
+  --good: #5fd39a; --warn: #f2a54a; --bad: #ff7f86; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { font: 800 clamp(30px, 5vw, 44px)/1 var(--display); margin: 0; letter-spacing: -0.02em; text-wrap: balance; display: flex; align-items: center; gap: 12px; }
+h1 img { width: 36px; height: 36px; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+h2 { font: 700 19px/1.2 var(--display); margin: 0; letter-spacing: -0.01em; }
+h3 { font: 600 11px/1 var(--body); text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 0; }
+.px { image-rendering: pixelated; width: 20px; height: 20px; flex: none; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 16px; min-width: 0; }
+.col { display: grid; gap: 24px; min-width: 0; }
+
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.field input[type=number] { width: 100%; font: 500 15px var(--mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); color: var(--ink); }
+.field input[type=range] { width: 100%; accent-color: var(--frost); }
+.field .hint { font-size: 12px; color: var(--muted); }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.toggle input { accent-color: var(--frost); width: 16px; height: 16px; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--frost); outline-offset: 2px; }
+
+.group { display: grid; gap: 2px; }
+.group h3 { margin-bottom: 6px; }
+.lvl { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.lvl:first-of-type { border-top: 0; }
+.lvl .name { font-weight: 500; font-size: 14px; line-height: 1.25; min-width: 0; }
+.lvl .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.step { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--sunk); }
+.step button { width: 30px; height: 30px; border: 0; background: transparent; color: var(--ink); font: 600 16px var(--body); cursor: pointer; }
+.step button:hover { background: var(--frost-soft); }
+.step input { width: 44px; text-align: center; border: 0; border-inline: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 14px var(--mono); height: 30px; -moz-appearance: textfield; }
+.step input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.step .max { font: 500 11px var(--mono); color: var(--muted); padding: 0 8px; }
+.lvl.maxed .step .max { color: var(--good); }
+.lvl.locked { opacity: 0.45; }
+.chk { width: 18px; height: 18px; accent-color: var(--frost); }
+
+/* The ticket: the one recommendation. */
+.ticket { background: var(--frost); color: #fff; border-radius: 14px; padding: 22px; display: grid; gap: 14px; position: relative; overflow: hidden; }
+:root .ticket { --t-ink: #ffffff; --t-dim: rgba(255,255,255,.78); --t-chip: rgba(255,255,255,.16); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ticket { color: #0b1626; --t-ink: #0b1626; --t-dim: rgba(11,22,38,.72); --t-chip: rgba(11,22,38,.12); } }
+:root[data-theme="dark"] .ticket { color: #0b1626; --t-ink: #0b1626; --t-dim: rgba(11,22,38,.72); --t-chip: rgba(11,22,38,.12); }
+.ticket h3 { color: var(--t-dim); }
+.ticket .what { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ticket .what img { width: 44px; height: 44px; image-rendering: pixelated; background: var(--t-chip); border-radius: 10px; padding: 6px; }
+.ticket .big { font: 800 clamp(26px, 4vw, 34px)/1.05 var(--display); letter-spacing: -0.02em; color: var(--t-ink); }
+.ticket .why { color: var(--t-dim); max-width: 60ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--t-chip); border-radius: 999px; padding: 4px 12px; font: 500 13px var(--mono); color: var(--t-ink); }
+.ticket::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle, var(--t-chip) 0 40%, transparent 41%); pointer-events: none; }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.stat { padding: 14px 16px; border-left: 1px solid var(--line); min-width: 0; }
+.stat:first-child { border-left: 0; }
+.stat .v { font: 500 22px/1.2 var(--mono); font-variant-numeric: tabular-nums; margin-top: 6px; overflow-wrap: anywhere; }
+.stat .d { font-size: 12px; color: var(--muted); }
+@media (max-width: 620px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(3) { border-left: 0; } .stat:nth-child(n+3) { border-top: 1px solid var(--line); } }
+
+.plan { list-style: none; margin: 0; padding: 0; display: grid; }
+.plan li { display: grid; grid-template-columns: 28px 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.plan li:first-child { border-top: 0; }
+.plan .n { font: 500 12px var(--mono); color: var(--muted); text-align: right; }
+.plan .eta { font: 500 13px var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
+.plan .eta.now { color: var(--good); }
+.plan .t { min-width: 0; }
+.plan .t small { color: var(--muted); display: block; font-size: 12px; }
+.more { background: none; border: 1px solid var(--line); color: var(--frost); border-radius: 8px; padding: 6px 12px; font: 500 13px var(--body); cursor: pointer; justify-self: start; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { padding: 9px 12px; text-align: left; border-top: 1px solid var(--line); white-space: nowrap; }
+thead th { border-top: 0; font: 600 11px var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); background: var(--sunk); }
+td.r, th.r { text-align: right; }
+td .cell { display: flex; align-items: center; gap: 8px; }
+tr.sect td { background: var(--sunk); font: 600 12px var(--body); color: var(--muted); letter-spacing: .04em; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font: 500 12px var(--mono); }
+.pill.good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.pill.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.pill.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.pill.mute { background: var(--sunk); color: var(--muted); }
+.target { width: 56px; font: 500 13px var(--mono); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunk); color: var(--ink); }
+
+.notes { color: var(--muted); font-size: 13px; display: grid; gap: 8px; max-width: 80ch; }
+.notes p { margin: 0; }
+.notes a { color: var(--frost); }
+.notes code { font-family: var(--mono); font-size: 12px; }
+.sectionhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ghost { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 5px 10px; font: 500 12px var(--body); cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) { .ticket { transition: background-color .3s; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><img class="px" id="logo" alt="">Snowfall Planner</h1>
+      <p class="sub">Snowflake costs, income and the next best buy for the Idle Obelisk Miner Christmas event (event system v2, live since Dec 1). Enter your levels on the left.</p>
+    </div>
+    <button class="ghost" id="reset" type="button">Reset to example</button>
+  </header>
+
+  <div class="grid">
+    <aside class="panel" aria-label="Your setup">
+      <div class="fields">
+        <div class="field">
+          <label for="bank">Snowflakes in hand</label>
+          <input type="number" id="bank" min="0" step="1">
+        </div>
+        <div class="field">
+          <label for="hours">Event hours left</label>
+          <input type="number" id="hours" min="0" step="1">
+          <span class="hint">Copy the event timer. Defaults to Jan 1.</span>
+        </div>
+        <div class="field" style="grid-column: 1 / -1">
+          <label for="active">Time you spend tapping flakes: <span class="num" id="activeOut"></span></label>
+          <input type="range" id="active" min="0" max="100" step="5">
+          <span class="hint">0% = fully idle (only Auto Catch collects). Offline time counts as idle.</span>
+        </div>
+        <label class="toggle" style="grid-column: 1 / -1"><input type="checkbox" id="corrupted"> Corrupted event (raises max levels, unlocks extra stat upgrades)</label>
+      </div>
+      <div id="levels" class="col" style="gap:18px"></div>
+    </aside>
+
+    <main class="col">
+      <section class="ticket" id="ticket" aria-live="polite"></section>
+      <section class="stats" id="stats"></section>
+
+      <section class="panel">
+        <div class="sectionhead">
+          <h2>Buy order until the event ends</h2>
+          <span class="num" style="color:var(--muted);font-size:13px" id="planSum"></span>
+        </div>
+        <ol class="plan" id="plan"></ol>
+        <button class="more" id="planMore" type="button" hidden>Show all steps</button>
+      </section>
+
+      <section class="col" style="gap:12px">
+        <div class="sectionhead">
+          <h2>Cost calculator</h2>
+          <span style="color:var(--muted);font-size:13px">Set a target level to price it out.</span>
+        </div>
+        <div class="tablewrap"><table id="calc"></table></div>
+      </section>
+    </main>
+  </div>
+
+  <section class="notes">
+    <h3>How the numbers work</h3>
+    <p><b>Sources.</b> The <a href="https://shminer.miraheze.org/wiki/Events#Snowflakes" target="_blank" rel="noopener">wiki's Events page</a> lists the Snowflakes shop (costs and per-level effects), and its <a href="https://shminer.miraheze.org/wiki/Obelisk_Miner_Wiki" target="_blank" rel="noopener">front page</a> confirms the new tick-based event system went live Dec 1. The wiki's rework section is still empty, so exact values here come from the game data extracted from v2.2.61 on Dec 1 by the <a href="https://github.com/DasMaffin/iom-event-sim" target="_blank" rel="noopener">iom-event-sim</a> project. The two agree except for Auto Catch's first five levels, which cost 1 / 3 / 9 / 18 / 34 in the game (the wiki shows 10, 14, 20, 27, 38).</p>
+    <p><b>Cost of level n+1</b> = round(base &times; growth<sup>n</sup>). Flurry grows &times;1.25 per level, everything else &times;1.4.</p>
+    <p><b>Snowfall.</b> A flake spawns every 12&ndash;20&nbsp;s (16&nbsp;s on average, about 225 per hour). Flurry divides that delay by 1&nbsp;+&nbsp;Flurry%. A flake is caught if you tap it or Auto Catch rolls it. Blizzard gives each catch a 0.5% chance to drop 10 extra flakes.</p>
+    <p><b>Flake value (estimated).</b> The game data gives a normal flake 1, a golden flake 5 and a rainbow flake 5 &times; the golden value. A rainbow only rolls on a flake that already came up golden, so its chance is golden chance &times; rainbow chance, and it pays the golden value times the rainbow multiplier (the wiki's 30&times; is 5&times; rainbow on a 6&times; golden). The planner assumes each Golden or Rainbow Multiplier level adds +1 to that multiplier. If the snowflakes you see in game disagree, adjust these:</p>
+    <div class="fields" style="max-width:420px">
+      <div class="field"><label for="gBase">Golden flake base value</label><input type="number" id="gBase" min="1" step="1"></div>
+      <div class="field"><label for="rBase">Rainbow base &times; golden</label><input type="number" id="rBase" min="1" step="1"></div>
+    </div>
+    <p><b>Recommendation.</b> Upgrades that raise snowflake income are ranked by payback time (cost &divide; extra flakes per hour). One is only bought if it repays itself before the event ends, counting the wait to afford it. Once none qualify, the rest goes to the stat upgrades you ticked, cheapest level first. Stat upgrades help the fight rather than snowflake income, so their value can't be measured in flakes. Tick the ones you want.</p>
+  </section>
+</div>
+
+<script>
+const ICONS = {"s109_11": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABaElEQVR4nKWTMUsDQRCF56KCIGhhYWWjpb9AUCJnGbAUxPMfCCFWFoIIFjYqgv9ARbAULA2GCDa2lopglcJCRQiIrHyTvGNzxsoHd7MzO2/v7bvdJM1qwczs+uQgWVzbCERyxhahfnrodfoZizfIq7K76QRFaiMzs7awUnbyzXnD0sy8To+Zee/V1p4lIYScDJr1J5tPp6wf4jnIKCnF5PL4WN6ovF9NSthGIgWj6bJP8AWav1svtr2+5LWd40sbmJjM58B7/aKjwLqQtFjm9PCQP/HCcS9IkFE0DPB1kR/bX64CxH2fD3edBYoeiFg9u/V4tDqXLwQar2+5kcl/FZQ4OAy0f8yiSQSZSI05+QCnx8RmZBDS9GXJphYbnSPNamH/ueXP/Uc7kPNrieSqqZdc/T3noNI1Unsjl6mYhoLYq18nUbJFFlGOU5NX9Ook+mWiEN9GYvHPyDQukqIfJLbQD39d5yJ+AGpXJZkmF8OfAAAAAElFTkSuQmCC", "s109_12": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABo0lEQVR4nH1TMUtCURT+nrygaFBwKAgdBH2gQw02Gq3+B1tdGhyKQIeGBgPJwaGltf5Ak2vUmEuDQg4hRlCDUEMUGNz4zn3nvZdWB94753znfPeee+65Tr2UMgDQvB47ja20oaZPGxE5vnkUnPm0lefyd7SfFIJqYpXiG3LbGSEPrx4AWAJzAEju4ckEjjEmIFM6pwuo7U7FdtffRX/dLc/FSGYlsSiZhHLhXhKVrDgxxhQnh8dw9ezJpVWUCy/I11bQrQKDjrUptIGE+LS7fQ+Tj2dbAXxhaQy0q4mgTKzd2s+PM8acIA5AuqkNY3l2N9jdfTKeNn/g7Akbe9GL21tQ8ixxcJC2WGuMfMsupD3JIQP0JnYBrkYgrCAtC5H4XwVAHDE2kaVos3hGVqQExYkxpjg5bKKrSbwmwMPe2SsaO5+oFMOS9d6b54toVz10+5ERrZdSZnq5IZ8ZZQ19DpfoUTbANJe+5tN3ZidRu8vdomKrCsd7bhIJ6Nno6/jqKBPTXjE3mMTgfJHXSC278aoiVfkvUl4jtQwSj/Cb/PWcZ+UbUq8iSCh8hysAAAAASUVORK5CYII=", "s114_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAADGklEQVR4nMWVXUgUURTHz10mcT/Y1tUng00wQ1SKLAj7AsE+Xloo6KUowYfwwQInKPelrBfrIYv0QQikTYoeJMJecleIJJSFUPtYSXTDJDaQdE12Vy3rxjkz986MzvYQVIcZ7p378fufc+bMHYC/bOyPdpXWcMtzYjgnR8k1UcYKCTLJ59haKKsus6zldNkLKbngjysKqX98XNv8ua8JMq39NOZuPQw1+67J9cMvL1ObDq4XYnbwN4111J8aHKVWTTIJEeD2YiNLOD9Qt9uIaGRSirDfwR++T1H/ZHkBQQR4y4Edcs3r6Sz1w3luKYIRpoOdJMLs0mI2Ncmg/nsGwhvcsGtxXo6jKBoKIDx6SQXPUY+ctwiY4bhhbHkFfOCAF14fjSH4lddvSQva2HQW7tvAzSKWCK64nOSNMAyZ79wL0NsNodEPsM2VD1UBpyU6hAuzRPA0DXD3nlFFWI5Xs4W8JM8NDatZ6FZcGhwADiYWCI5j7XqhYKS3z3Lo6mkxXO7Rmo7T13OXKaZBTbpk2Bm9NI05BjccixDO80IsMguNh1ywubaI5j8+/6ILtUgRZW0FBR+N2ea0KuCEdzNL0B5wgpr00lhbWwDc1U3UH7/ZKteiKIkkUkwxv2SElxfPQrS3G9K9el7D5wEGYlpp6t+FiESYgItIyCIzRgSYf/xij1T8JPW22mXjxdXfsUSyyjkozAqvuKAJZEY6ZZr2LG2EZ8zBHeb0CC9E2Gjx/Z8gWuqTXzXChfcIQziCUcgTnIDKW3MWhxQBvzgYseSUvG92AUCA+uq8Bp1e0Dws8RWRM2avzTbk/AqTPMUogif9MTmBG/BGeGxiSJ6c+OKjfr88XRsKViAUmrHA483ax9oVyUJHPKXnEY/hY6f4ucoCHm/exNN92+nGcXbiDPfEH1BfHNcY8dvKrVwc57gP++LGZ2ssOghbnBQCKGYG28HtGGtTRVXEv/2gBworBJzqWFhCP9tLa/hUdRmoAzEssXwLJTHM5E9nnYAG4AKk5y7nHyrq9+dDamL9LzLHb1OxmzReEPxjs8nxf7dfol+Nr/2FHwkAAAAASUVORK5CYII=", "s114_1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABoElEQVR4nGNgoAK4Eqz6H5ccEy0NJ2gBIc0woN1ci1MtEzmGX0GS0w7Qx2s50UF0BWooiAYZSqzvGEkxXBvmWmM/BoazmxgYY9cwwuR01t7GahYLMYZrgwwGGYpFDt1gdDEWogxnYGBo9c7CkK9u8mC4wsAANhCmFuQrooII5vUN556D+b/UdcD0ORFHBqM3+8FstptXwJaADP2/OOT/1Q0XMYIKbySDDD9hncvwMn0Rw3uHMpzqQIZjC0KcFoBc73qKAWy4oo4pXBzkemQaGVytbcYa0VjjAGS4sX0IiuHoYNtXOYYAUAyAwhkt3MnKB/evnMYQ2yDjxSBVdRGvPgwfSMqq/ge5Hpeh2AC25ErQBzNmtOHlEwtwWrD3wiec/BcP78LZjKxC4Dgj2YI3j1/i5cOAlLQ8Az7AiB7+0gqGDBLyyjg1vEBy/bOnD8EWPH1wnuH5YxLiANkQdHGQoSAAowkBlFQEdQXYF7gskUIKEhCbkEUE88EzNANgfJhF/3+/wxk8GD5A9wUuw0EAFO5I6nECnJKgCMenkZDBdAMAaRzJNGkn9tMAAAAASUVORK5CYII=", "s109_13": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACPElEQVR4nG2TXUiTURjH/2e8m5n0QRNXWzPcxdLBm/MidEWw0m6NaHQXSILQhSVeBAYRESR5EaR3gtJFl5PSa61h2JICzcGrdZEfNesNJ/SxRm5w4nmOZ7yWD4znOf/z/z3n4z0TV/cFJACM/PgsOvcflZRpTDUcMfozyzr5qdacwXCTnwGdSevZcwRmAzPILLKkFmryA3NQ3rl1CCllGaa4Pb+Ee9F6tWyLT+XX9n9zBNNOXE6YgMsVx9lYhrd10mhO68TQMQw681CsmrfXWnwP80EQqWEPrOI0ImaQzVbmE2oiHphdBViZaUxtubfvJSdcepFrfUFMpd0YGv6K7q7DSrwyo34AazRHHvLqEIMtXtkaKyIcD8FozMN6pM4bueEDAm+UK3tyh156V4UPqY/czPji3otw3Mvwv6B1s1ZpA2uIDKhG/Oka8wgjhCdvcxCVl6qkYVbgerOBttN+tD9cY9NEby3ilSmuU4X4Dn1yZh2DsyWUMn/g+p38JaigIBPV1EwDWieN5rROdWEsL/gduBMXpeeY+jz1HWewcDcJ34UYfNEAa/Z8FvZ4GifuJLD0+CVrW6s2SmPPhEEwmSkIILiYfCpYjyZUg/E0mxcASU2oIaIh2IDkHRw8PyqNuma1teVZzoGz7c6/ArIvJtQFOnzfJzuFS8Ma1CZ7RX023sGKXQY1TOMDbSNSxA718St8lbsvTnlvSZ0bas6hrlrdy/KGjcVvz5He7Ge/zvyQ6Ai7BTVxjgnazfcXn34YYqPQxJkAAAAASUVORK5CYII=", "s625_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABeklEQVR4nGNkQAX/0fiMDAQAI7Lmm+tkGN5e+Q3mCOuwMqgHPSFoCBM2zTAAEkN21f///9FdyMACY8hZMGOYjiwG0wyiGRkZMVz1Pyjc/f/3Z/Io+OCJg2BxqCv+43UBCEzaVAKmLQz0GJBB54zJYLpr5hQQBTKEETkM/gfqcDCsXbGD4eT+LWDBExcuodCxQZFgQ0H42as3MEPgBjCUhvEzYAMgA/9fPciQkxvNoKqkDcZSYiKoiv5jAYE6HGDcOWMyOBxurpOBh8WWE+/gYQLSzwIK0ExHXoZp+z4x3FovC4/KqfueMNy+dxVu0bqVO0GWwSxlgEUEE3q0gRKQhCgrw+J1y8FONpOLAyeoLSfeobgcyv8Pj4UsJz4GfQlOhvheTgaGyQwMJ6aUggNN4tlfsLyPhRCG7SDACAsKkDdABsDAxRffGV68RqRMd10+hozlr5ANABMwFzBO3//5PwPDZzBnRqQYimHkAOSQRsFIsYDiBVIMRtELACuRxtvj2H8mAAAAAElFTkSuQmCC", "s476_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABU0lEQVR4nGNkwA3+o/EZsSliwqHxv8uewwyl3/4zgGjzus1wcTwWgsH/0m//QZr/K6cu+a8cEgamQWLX/vz/b163Ga8h/0EKYRrNZl0B80E0zCB8hvzHphmG8RnCBDPh/LEjDAzvNzEIu9WB+QeXXGVIZIPQIAAWf7+JYf4vVJuZoLYz3F/5EKzIPkYbLCGk+x2sGESDAEgcJL8ufymDXYUPcsAyQJwfEgYPLBCGOR1dDKQO2RtMcOczMDBcvngGbGvR6TNwV4AAiA8SB8mjAxY4S9CP4d1lTobLDGfgtK6+CVgTsjhIHXI4sIBS2B4XW3A4rIsLZ2BggAQiWLE+lIby3+5qYghatJLhUMcWhpNNviBhRtRYEPQDK4IFGigWYIEKFhf0A4tRNSExohsCSvsgAIpWGAiaGA124edDH+BOx+0ORGaC5wskWzGSMD6TiMrOACRmKjHQ5mWvAAAAAElFTkSuQmCC", "s490_3": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAElEQVR4nGNgIAFISkr+B2FkMSZiNBrlKcM17bx3CGwQSQbIaknBDek4d5eh8dwOuCFMxNr+fPU3BrnaKoa7F28zWAhwEfaCEVQjyPYAbzOcFrDgczZDHgPYkCqzZXBxZX1VhhMfvuF3gVGe8n+Qrci2g5wPAg5Kkgz1Rh4Mz58/Z8TrBRAAaQbZDtMMsh3Z/xgGGCH5GwTQNVcYKTO4K9nBbccIA1mov9FthjkdXTOKC4yQ/I2uGWQ7sr+RAQuK7QwMDKca76A4e39IIsMjUDrAohkFzH9cDE7n5tMm/486ugPMRk/3eAFI8fkE8f9VNjKkaaRUM9hfyJoI+hUNAAD8cXBPR1kHbAAAAABJRU5ErkJggg==", "s490_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA30lEQVR4nGNgQAOSkpL/0cXQ5XGqkZSU/J+wcytuBVA1IABTw4Qs4b5gDpgNovEZElV5nSH35jOwGkZ0zchgZ0IKw/Pnz8FqYOoklNzB7HNH5jNISUkxsCArhtkOYxMDWEAEzBZkZyPbjA40bMsY2j9D2EzE2oTsfN0qTYbJ6lJgS5jQFWJzPrJmkO2VvMRaywDRbGidAMaRFddQopCgFySRbIY5HRTyyOHDRKxmkNNh/kZWx0hIM0jjgYXOBGOGAd3PIP/iTfe4NGd7cv93U2YhTSMlmlHSOYxNlF+hAADvn3WlrjHmTwAAAABJRU5ErkJggg==", "s490_4": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4UlEQVR4nGNgoBAwwhiSkpL/kSWeP38Ol8MnzwiTTKlcxmBmIAKWPHXhDcOc9ii4IpC8pe9cBm0dTrD81SvfGY5vTgbLM6JrhgGYISCArBkGYIYwggyYtXIXWNBEWwZMn7n6BMUgEEB2HQyALGCCcWCa0dkgjciuQ3cpE8xUZFvRDcEGQF4AG/D8+XNGmF/RDcEGYF6ABSITugSyIbhcAbMd7oXnUFdgMwTdduQohBtArCHomkGAEV0RcrQiA/TEBQNM6ApBCtLC3VDiG5dmvADkktpJ+8EYPR+QZAjZmokFALAEnEv+30VNAAAAAElFTkSuQmCC"};
+
+// Game data, Idle Obelisk Miner v2.2.61 (Christmas event, extracted 2026-12-01).
+const UPS = [
+  { id: 'auto_catch', group: 'Passive', name: 'Snowflake Auto Catch', icon: 's109_11', per: 4, unit: '% auto catch', base: 10, growth: 1.4, early: [1,3,9,18,34], max: 25, income: true },
+  { id: 'flurry', group: 'Passive', name: 'Flurry', icon: 's109_11', per: 5, unit: '% snowfall rate', base: 10, growth: 1.25, max: 20, income: true },
+  { id: 'golden_flakes', group: 'Passive', name: 'Golden Snowflakes', icon: 's109_12', per: 2, unit: '% golden chance', base: 100, growth: 1.4, max: 15, cmax: 25, income: true },
+  { id: 'golden_multiplier', group: 'Passive', name: 'Golden Multiplier', icon: 's109_12', per: 1, unit: 'x golden value', base: 250, growth: 1.4, max: 10, cmax: 20, income: true },
+  { id: 'rainbow_flakes', group: 'Passive', name: 'Rainbow Snowflakes', icon: 's109_13', per: 1, unit: '% rainbow chance', base: 500, growth: 1.4, max: 10, cmax: 20, income: true },
+  { id: 'rainbow_multiplier', group: 'Passive', name: 'Rainbow Multiplier', icon: 's109_13', per: 1, unit: 'x rainbow value', base: 1000, growth: 1.4, max: 15, cmax: 20, income: true },
+  { id: 'snowball', group: 'Active', name: 'Snowball', icon: 's109_11', desc: 'Every 10 catches: snowball hits each enemy for 2× (attack − armor)', base: 100, growth: 1, max: 1 },
+  { id: 'blizzard', group: 'Active', name: 'Blizzard', icon: 's109_11', desc: '0.5% chance per catch: 10 flakes fall', base: 2500, growth: 1, max: 1, income: true },
+  { id: 'frost_edge', group: 'Stats', name: 'Frost Edge', icon: 's490_0', desc: '+2 Attack Damage', base: 600, growth: 1.4, max: 20, cmax: 30 },
+  { id: 'icy_pick', group: 'Stats', name: 'Icy Pick', icon: 's490_3', desc: '+1 Resource Tap Damage', base: 100, growth: 1.4, max: 10, cmax: 30 },
+  { id: 'snow_coat', group: 'Stats', name: 'Snow Coat', icon: 's490_4', desc: '+6 Max Health', base: 150, growth: 1.4, max: 25, cmax: 35 },
+  { id: 'icicle_strike', group: 'Stats', name: 'Icicle Strike', icon: 's490_3', desc: '+0.02× Crit Damage', base: 800, growth: 1.4, max: 20 },
+  { id: 'frost_vigor', group: 'Stats', name: 'Frost Vigor', icon: 's490_4', desc: '×1.02 Max Health', base: 5000, growth: 1.4, max: 15, corruptedOnly: true },
+  { id: 'frost_fury', group: 'Stats', name: 'Frost Fury', icon: 's490_0', desc: '×1.02 Attack Damage', base: 8000, growth: 1.4, max: 15, corruptedOnly: true },
+  { id: 'frost_pick', group: 'Stats', name: 'Frost Pick', icon: 's625_0', desc: '+4% Golden Resource Multi', base: 7000, growth: 1.4, max: 10, corruptedOnly: true },
+  { id: 'frost_fortune', group: 'Stats', name: 'Frost Fortune', icon: 's476_0', desc: '×1.03 Coin Income', base: 6000, growth: 1.4, max: 10, corruptedOnly: true },
+  { id: 'jingle_bug', group: 'Event Buddies', name: 'Jingle Bug', icon: 's114_0', desc: '+5% Coin Income per buddy level (levels on kills)', base: 500, growth: 1, max: 1 },
+  { id: 'coal_sprite', group: 'Event Buddies', name: 'Coal Sprite', icon: 's114_1', desc: '+0.5% Golden Resource Chance per buddy level (levels on ores mined)', base: 3000, growth: 1, max: 1 },
+];
+const BY = Object.fromEntries(UPS.map(u => [u.id, u]));
+const SPAWN_MEAN = 16, BLIZ_CHANCE = 0.005, BLIZ_FLAKES = 10;
+
+const EXAMPLE = {
+  bank: 240, hours: 0, active: 20, corrupted: false, gBase: 5, rBase: 5,
+  levels: { auto_catch: 6, flurry: 4, snowball: 1, icy_pick: 2 },
+  wanted: { snowball: true, frost_edge: true, snow_coat: true, icicle_strike: true, jingle_bug: true, coal_sprite: false, icy_pick: false, frost_vigor: true, frost_fury: true, frost_pick: false, frost_fortune: false },
+};
+function hoursToNewYear() {
+  const end = new Date(new Date().getFullYear() + 1, 0, 1);
+  return Math.max(0, Math.round((end - Date.now()) / 36e5));
+}
+
+let S;
+function load() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('snowfall-planner') || 'null'); } catch (e) {}
+  S = saved && saved.levels ? saved : structuredClone(EXAMPLE);
+  if (!S.hours) S.hours = hoursToNewYear();
+  S.wanted = { ...EXAMPLE.wanted, ...(S.wanted || {}) };
+}
+function save() { try { localStorage.setItem('snowfall-planner', JSON.stringify(S)); } catch (e) {} }
+
+const maxOf = u => (S.corrupted && u.cmax) ? u.cmax : u.max;
+const available = u => !u.corruptedOnly || S.corrupted;
+const lv = (L, id) => L[id] || 0;
+function cost(u, n) { // cost to go from level n to n+1
+  if (u.early && n < u.early.length) return u.early[n];
+  return Math.round(u.base * Math.pow(u.growth, n));
+}
+function costRange(u, from, to) { let t = 0; for (let n = from; n < to; n++) t += cost(u, n); return t; }
+
+// Snowflakes per hour for a set of levels.
+function income(L) {
+  const flurry = BY.flurry.per * lv(L, 'flurry');
+  const spawns = 3600 / SPAWN_MEAN * (1 + flurry / 100);
+  const auto = Math.min(100, BY.auto_catch.per * lv(L, 'auto_catch')) / 100;
+  const a = S.active / 100;
+  const c = a + (1 - a) * auto;
+  const bliz = lv(L, 'blizzard') ? 1 / (1 - BLIZ_CHANCE * BLIZ_FLAKES * c) : 1;
+  const pG = Math.min(1, 0.02 * lv(L, 'golden_flakes'));
+  const pR = Math.min(1, 0.01 * lv(L, 'rainbow_flakes')); // rolled only on golden flakes
+  const G = S.gBase + lv(L, 'golden_multiplier');
+  const R = (S.rBase + lv(L, 'rainbow_multiplier')) * G;
+  const ev = (1 - pG) + pG * ((1 - pR) * G + pR * R);
+  const catches = spawns * c * bliz;
+  return { perHour: catches * ev, spawns, catchRate: c, auto, bliz, ev, G, R, pG, pR, catches };
+}
+function gain(L, id) {
+  const u = BY[id]; const n = lv(L, id);
+  if (n >= maxOf(u)) return null;
+  const before = income(L).perHour;
+  const after = income({ ...L, [id]: n + 1 }).perHour;
+  const c = cost(u, n);
+  const d = after - before;
+  return { id, n, cost: c, delta: d, payback: d > 0 ? c / d : Infinity };
+}
+
+// Greedy buy order: best payback first, bought only if it repays before the event ends.
+function plan() {
+  const L = { ...S.levels }; let bank = S.bank, t = 0; const H = S.hours; const steps = [];
+  for (let guard = 0; guard < 400; guard++) {
+    const inc = income(L).perHour;
+    let best = null;
+    for (const u of UPS) {
+      if (!u.income || !available(u)) continue;
+      const g = gain(L, u.id); if (!g || g.delta <= 0) continue;
+      const wait = bank >= g.cost ? 0 : (inc > 0 ? (g.cost - bank) / inc : Infinity);
+      const tBuy = t + wait;
+      if (tBuy >= H || (H - tBuy) * g.delta <= g.cost) continue;
+      const score = g.delta / g.cost;
+      if (!best || score > best.score) best = { ...g, wait, tBuy, score };
+    }
+    if (!best) break;
+    bank += inc * best.wait - best.cost; t = best.tBuy; L[best.id] = best.n + 1;
+    steps.push({ ...best, kind: 'income', bankAfter: bank, incAfter: income(L).perHour });
+  }
+  // Remainder: ticked stat upgrades, cheapest next level first.
+  const incomeFinal = income(L).perHour;
+  let endBank = bank + incomeFinal * Math.max(0, H - t);
+  let spendT = t;
+  const statSteps = [];
+  for (let guard = 0; guard < 400; guard++) {
+    let best = null;
+    for (const u of UPS) {
+      if (u.income || !available(u) || !S.wanted[u.id]) continue;
+      const n = lv(L, u.id); if (n >= maxOf(u)) continue;
+      const c = cost(u, n);
+      if (!best || c < best.cost) best = { id: u.id, n, cost: c };
+    }
+    if (!best) break;
+    // when can we afford it, given income continues
+    const wait = bank >= best.cost ? 0 : (incomeFinal > 0 ? (best.cost - bank) / incomeFinal : Infinity);
+    if (spendT + wait > H) break;
+    bank += incomeFinal * wait - best.cost; spendT += wait; L[best.id] = best.n + 1;
+    statSteps.push({ ...best, kind: 'stat', tBuy: spendT, wait });
+  }
+  return { steps: steps.concat(statSteps), incomeSteps: steps.length, endBank: bank + incomeFinal * Math.max(0, H - spendT), incomeFinal, finalLevels: L };
+}
+
+// ---------- formatting ----------
+const fmt = n => !isFinite(n) ? '∞' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? Math.round(n).toLocaleString('en-US') : n >= 100 ? Math.round(n).toLocaleString('en-US') : n >= 10 ? n.toFixed(1) : n.toFixed(2);
+const int = n => Math.round(n).toLocaleString('en-US');
+function dur(h) {
+  if (!isFinite(h)) return 'never';
+  if (h <= 0) return 'now';
+  const m = h * 60;
+  if (m < 60) return Math.max(1, Math.round(m)) + ' min';
+  if (h < 48) return (h < 10 ? h.toFixed(1) : Math.round(h)) + ' h';
+  return (h / 24).toFixed(1) + ' d';
+}
+const img = (k, cls = 'px') => `<img class="${cls}" src="${ICONS[k]}" alt="">`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function effectText(u, n) {
+  if (u.per != null) return `+${+(u.per * n).toFixed(2)}${u.unit}`;
+  return u.desc;
+}
+
+// ---------- rendering ----------
+const $ = id => document.getElementById(id);
+function renderLevels() {
+  const groups = {};
+  for (const u of UPS) (groups[u.group] ||= []).push(u);
+  const html = Object.entries(groups).map(([g, us]) => {
+    const rows = us.map(u => {
+      const n = lv(S.levels, u.id), mx = maxOf(u), lock = !available(u);
+      const want = u.income ? '' : `<input class="chk" type="checkbox" id="want-${u.id}" data-want="${u.id}" ${S.wanted[u.id] ? 'checked' : ''} ${lock ? 'disabled' : ''} title="Include in the plan" aria-label="Plan to buy ${esc(u.name)}">`;
+      const control = mx === 1
+        ? `<label class="toggle"><input class="chk" type="checkbox" id="lv-${u.id}" data-owned="${u.id}" ${n ? 'checked' : ''} ${lock ? 'disabled' : ''}> Owned</label>`
+        : `<div class="step"><button type="button" data-d="-1" data-id="${u.id}" aria-label="Lower ${esc(u.name)}">−</button><input id="lv-${u.id}" data-lv="${u.id}" type="number" min="0" max="${mx}" value="${n}" ${lock ? 'disabled' : ''} aria-label="${esc(u.name)} level"><button type="button" data-d="1" data-id="${u.id}" aria-label="Raise ${esc(u.name)}">+</button><span class="max">/${mx}</span></div>`;
+      return `<div class="lvl ${n >= mx ? 'maxed' : ''} ${lock ? 'locked' : ''}">${img(u.icon)}<div class="name">${esc(u.name)}<small>${lock ? 'Corrupted events only' : esc(u.per != null ? `+${u.per}${u.unit} per level` : u.desc)}</small></div><div style="display:flex;align-items:center;gap:8px">${want}${control}</div></div>`;
+    }).join('');
+    const hint = g === 'Stats' || g === 'Event Buddies' || g === 'Active' ? `<span style="font-size:12px;color:var(--muted)">Tick to include in the plan</span>` : '';
+    return `<div class="group"><div class="sectionhead"><h3>${g}${g === 'Passive' ? ' · snowflake income' : ''}</h3>${hint}</div>${rows}</div>`;
+  }).join('');
+  $('levels').innerHTML = html;
+}
+
+let showAll = false;
+function render() {
+  const inc = income(S.levels);
+  const P = plan();
+  // Ticket
+  const first = P.steps[0];
+  let t;
+  if (!first) {
+    t = `<h3>Next buy</h3><div class="big">Nothing left to plan</div><p class="why" style="margin:0">Every snowflake-income upgrade is maxed or won't pay back before the event ends, and no ticked stat upgrade is affordable in time. Tick more upgrades on the left, or add event hours.</p>`;
+  } else {
+    const u = BY[first.id];
+    const afford = first.wait <= 0;
+    const label = `${u.name} → level ${first.n + 1}`;
+    const why = first.kind === 'income'
+      ? `Adds <b>${fmt(first.delta)}</b> snowflakes per hour (${fmt(inc.perHour)} → ${fmt(inc.perHour + first.delta)}). It pays for itself in ${dur(first.payback)}, the fastest of any income upgrade.`
+      : `No snowflake-income upgrade repays itself before the event ends, so flakes go to fight stats. This is the cheapest level among the upgrades you ticked.`;
+    t = `<h3>${afford ? 'Buy now' : 'Save up for'}</h3>
+      <div class="what">${img(u.icon)}<div class="big">${esc(label)}</div></div>
+      <p class="why" style="margin:0">${why}</p>
+      <div class="chips"><span class="chip">${int(first.cost)} ❄</span>${afford ? `<span class="chip">${int(S.bank - first.cost)} left after</span>` : `<span class="chip">ready in ${dur(first.wait)}</span><span class="chip">${int(first.cost - S.bank)} short</span>`}${first.kind === 'income' ? `<span class="chip">payback ${dur(first.payback)}</span>` : ''}</div>`;
+  }
+  $('ticket').innerHTML = t;
+
+  // Stats
+  $('stats').innerHTML = [
+    ['Snowflakes / hour', fmt(inc.perHour), `${fmt(inc.perHour * 24)} per day`],
+    ['Flakes falling / hour', fmt(inc.spawns), `one every ${(3600 / inc.spawns).toFixed(1)} s`],
+    ['Catch rate', Math.round(inc.catchRate * 100) + '%', `auto ${Math.round(inc.auto * 100)}%${inc.bliz > 1 ? ` · blizzard +${((inc.bliz - 1) * 100).toFixed(1)}%` : ''}`],
+    ['Avg value / catch', fmt(inc.ev), `golden ${inc.G}× · rainbow ${inc.R}× (${(inc.pG * inc.pR * 100).toFixed(2)}%)`],
+  ].map(([k, v, d]) => `<div class="stat"><h3>${k}</h3><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+
+  // Plan
+  const steps = P.steps;
+  const lim = showAll ? steps.length : 12;
+  let lastStat = -1;
+  $('plan').innerHTML = steps.slice(0, lim).map((s, i) => {
+    const u = BY[s.id];
+    const sub = s.kind === 'income' ? `+${fmt(s.delta)}/h → ${fmt(s.incAfter)}/h · payback ${dur(s.payback)}` : esc(u.desc || effectText(u, 1));
+    const divider = s.kind === 'stat' && lastStat < 0 ? (lastStat = i, true) : false;
+    return `${divider ? `<li style="grid-template-columns:1fr;padding-top:14px"><h3>Then fight stats with the rest</h3></li>` : ''}<li><span class="n">${i + 1}</span>${img(u.icon)}<span class="t">${esc(u.name)} <span class="num">${s.n} → ${s.n + 1}</span><small>${sub}</small></span><span class="eta ${s.tBuy <= 0 ? 'now' : ''}">${int(s.cost)} ❄ · ${s.tBuy <= 0 ? 'now' : 'in ' + dur(s.tBuy)}</span></li>`;
+  }).join('') || `<li style="grid-template-columns:1fr;color:var(--muted)">No purchases fit in the time left.</li>`;
+  $('planMore').hidden = steps.length <= 12;
+  $('planMore').textContent = showAll ? 'Show fewer' : `Show all ${steps.length} steps`;
+  $('planSum').textContent = `${P.incomeSteps} income + ${steps.length - P.incomeSteps} stat buys · ${int(P.endBank)} ❄ unspent at end · ${fmt(P.incomeFinal)}/h final`;
+
+  // Calculator
+  const rows = []; let grp = null;
+  for (const u of UPS) {
+    if (u.group !== grp) { grp = u.group; rows.push(`<tr class="sect"><td colspan="8">${grp}</td></tr>`); }
+    const n = lv(S.levels, u.id), mx = maxOf(u), lock = !available(u);
+    const tgt = Math.min(mx, Math.max(n, S.targets?.[u.id] ?? mx));
+    const next = n < mx ? cost(u, n) : null;
+    const toT = costRange(u, n, tgt);
+    let pay = '<span class="pill mute">stat</span>';
+    if (u.income) {
+      const g = gain(S.levels, u.id);
+      if (!g) pay = '<span class="pill good">maxed</span>';
+      else if (g.delta <= 0) pay = `<span class="pill mute">no gain yet</span>`;
+      else { const cls = g.payback < S.hours * 0.25 ? 'good' : g.payback < S.hours ? 'warn' : 'bad'; pay = `<span class="pill ${cls}">${dur(g.payback)}</span>`; }
+    } else if (n >= mx) pay = '<span class="pill good">maxed</span>';
+    const dg = u.income ? gain(S.levels, u.id) : null;
+    rows.push(`<tr ${lock ? 'style="opacity:.5"' : ''}>
+      <td><div class="cell">${img(u.icon)}${esc(u.name)}</div></td>
+      <td class="r num">${n}/${mx}</td>
+      <td>${esc(u.per != null ? effectText(u, n) + ' now' : u.desc)}</td>
+      <td class="r num">${next == null ? '—' : int(next)}</td>
+      <td class="r num">${dg && dg.delta > 0 ? '+' + fmt(dg.delta) : '—'}</td>
+      <td class="r">${pay}</td>
+      <td class="r"><input class="target" type="number" id="tgt-${u.id}" data-tgt="${u.id}" min="${n}" max="${mx}" value="${tgt}" aria-label="Target level for ${esc(u.name)}" ${mx === 1 || lock ? 'disabled' : ''}></td>
+      <td class="r num">${toT ? int(toT) : '—'}${toT && S.bank < toT && income(S.levels).perHour > 0 ? `<br><small style="color:var(--muted)">${dur((toT - S.bank) / income(S.levels).perHour)}</small>` : ''}</td></tr>`);
+  }
+  $('calc').innerHTML = `<thead><tr><th>Upgrade</th><th class="r">Level</th><th>Effect</th><th class="r">Next level</th><th class="r">+Flakes/h</th><th class="r">Payback</th><th class="r">Target</th><th class="r">Cost to target</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+}
+
+function syncInputs() {
+  $('bank').value = S.bank; $('hours').value = S.hours; $('active').value = S.active;
+  $('activeOut').textContent = S.active + '%'; $('corrupted').checked = S.corrupted;
+  $('gBase').value = S.gBase; $('rBase').value = S.rBase;
+}
+function update() { save(); renderLevels(); render(); }
+function clampLv(id, v) { const u = BY[id]; return Math.max(0, Math.min(maxOf(u), Math.round(+v || 0))); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-d]');
+  if (b) { const id = b.dataset.id; S.levels[id] = clampLv(id, lv(S.levels, id) + +b.dataset.d); update(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.lv) { S.levels[t.dataset.lv] = clampLv(t.dataset.lv, t.value); update(); }
+  else if (t.dataset.owned) { S.levels[t.dataset.owned] = t.checked ? 1 : 0; update(); }
+  else if (t.dataset.want) { S.wanted[t.dataset.want] = t.checked; save(); render(); }
+  else if (t.dataset.tgt) { (S.targets ||= {})[t.dataset.tgt] = +t.value; save(); render(); }
+});
+$('bank').addEventListener('input', e => { S.bank = Math.max(0, +e.target.value || 0); save(); render(); });
+$('hours').addEventListener('input', e => { S.hours = Math.max(0, +e.target.value || 0); save(); render(); });
+$('active').addEventListener('input', e => { S.active = +e.target.value; $('activeOut').textContent = S.active + '%'; save(); render(); });
+$('corrupted').addEventListener('change', e => { S.corrupted = e.target.checked; for (const u of UPS) S.levels[u.id] = clampLv(u.id, lv(S.levels, u.id)); update(); });
+$('gBase').addEventListener('input', e => { S.gBase = Math.max(1, +e.target.value || 5); save(); render(); });
+$('rBase').addEventListener('input', e => { S.rBase = Math.max(1, +e.target.value || 5); save(); render(); });
+$('planMore').addEventListener('click', () => { showAll = !showAll; render(); });
+$('reset').addEventListener('click', () => { S = structuredClone(EXAMPLE); S.hours = hoursToNewYear(); syncInputs(); update(); });
+
+$('logo').src = ICONS.s109_11;
+load(); syncInputs(); renderLevels(); render();
+</script>
+
+</body>
+</html>
